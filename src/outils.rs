@@ -202,7 +202,7 @@ impl App {
                     ui.label(titre(tr("Journal du routeur", "Router log")));
                     ui.with_layout(droite(), |ui| {
                         if action(ui, libre, if e.journal.is_empty() { tr("Lire", "Read") } else { tr("Relire", "Read again") }).clicked() { let i = self.courant(); self.fiches[i].envoyer(Cmd::Agir(Action::Journal)); }
-                        if !e.journal.is_empty() { let b = ui.button(tr("Copier", "Copy")); if b.clicked() { copier(ui, b.rect, &e.journal.join("\n")); } }
+                        if !e.journal.is_empty() { let b = ui.button(tr("Copier", "Copy")); if b.clicked() { copier(ui, &e.journal.join("\n")); } }
                     });
                 });
                 if e.journal.is_empty() { ui.label(RichText::new(tr("Les 300 derniers messages, le plus récent en haut.", "The last 300 messages, most recent first.")).weak()); return; }
