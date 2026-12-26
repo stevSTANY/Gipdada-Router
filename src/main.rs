@@ -269,46 +269,49 @@ fn texte_long(ui: &mut egui::Ui, t: &str, max: f32) {
     ui.add(egui::Label::new(g).selectable(true));
 }
 
-/// Petit « Copié » à droite de ce qu'on vient de copier, pendant une seconde. Il peut recouvrir ce qui suit.
-fn copier(ui: &egui::Ui, pres_de: egui::Rect, valeur: &str) {
+/// Copie dans le presse-papiers, confirmée par « Copié » en bas à droite de la fenêtre.
+fn copier(ui: &egui::Ui, valeur: &str) {
     ui.ctx().copy_text(valeur.into());
-    ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique("copie"), (pres_de, Instant::now())));
+    ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique("copie"), Instant::now()));
+}
+
+const DUREE_COPIE: Duration = Duration::from_secs(2);
+const FONDU_COPIE: Duration = Duration::from_millis(150);
+
+/// Opacité du « Copié » selon le temps passé : un fondu au début et à la fin. Rien une fois la durée écoulée.
+fn force_copie(passe: Duration) -> Option<f32> {
+    let reste = DUREE_COPIE.checked_sub(passe).filter(|r| !r.is_zero())?;
+    Some((passe.min(reste).as_secs_f32() / FONDU_COPIE.as_secs_f32()).min(1.0))
 }
 
 fn montrer_copie(ctx: &egui::Context) {
-    const DUREE: Duration = Duration::from_secs(1);
-    let Some((r, quand)) = ctx.data(|d| d.get_temp::<(egui::Rect, Instant)>(egui::Id::unique("copie"))) else { return };
-    let Some(reste) = DUREE.checked_sub(quand.elapsed()) else { return };
-    ctx.request_repaint_after(reste);
-    let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Tooltip, egui::Id::unique("copie")));
-    let g = p.layout_no_wrap(tr("Copié", "Copied").into(), egui::FontId::proportional(12.0), vert());
-    let taille = g.size() + egui::vec2(12.0, 6.0);
-    // À droite, ou à gauche s'il n'y a pas la place.
+    let Some(quand) = ctx.data(|d| d.get_temp::<Instant>(egui::Id::unique("copie"))) else { return };
+    let passe = quand.elapsed();
+    let Some(force) = force_copie(passe) else { return };
+    // Une image à la fois pendant un fondu, sinon rien avant le suivant.
+    if force < 1.0 { ctx.request_repaint(); } else { ctx.request_repaint_after((DUREE_COPIE - FONDU_COPIE).saturating_sub(passe)); }
+    let mut p = ctx.layer_painter(egui::LayerId::new(egui::Order::Tooltip, egui::Id::unique("copie")));
+    p.set_opacity(force);
+    let coche = p.layout_no_wrap(ic::BIEN.into(), egui::FontId::new(16.0, icones()), vert());
+    let mot = p.layout_no_wrap(tr("Copié", "Copied").into(), egui::FontId::new(14.0, gras()), encre(255));
     const ECART: f32 = 10.0;
-    let droite = r.right() + ECART + taille.x < ctx.content_rect().right();
-    let coin = egui::pos2(if droite { r.right() + ECART } else { r.left() - ECART - taille.x }, r.center().y - taille.y / 2.0);
-    let bord = egui::Stroke::new(1.0_f32, voile(90));
-    p.rect(egui::Rect::from_min_size(coin, taille), 4, fond_bulle(), bord, egui::StrokeKind::Inside);
-    // Une pointe vers le texte copié.
-    let (x, sens) = if droite { (coin.x, -1.0) } else { (coin.x + taille.x, 1.0) };
-    let mut pointe = vec![egui::pos2(x - 1.5 * sens, r.center().y - 6.0), egui::pos2(x + 6.0 * sens, r.center().y), egui::pos2(x - 1.5 * sens, r.center().y + 6.0)];
-    let trait_ = [egui::pos2(x - 0.5 * sens, r.center().y - 5.5), pointe[1], egui::pos2(x - 0.5 * sens, r.center().y + 5.5)];
-    if droite { pointe.reverse(); }
-    p.add(egui::Shape::convex_polygon(pointe, fond_bulle(), egui::Stroke::NONE));
-    p.add(egui::Shape::line(trait_.to_vec(), bord));
-    p.galley(coin + egui::vec2(6.0, 3.0), g, vert());
+    let taille = egui::vec2(16.0 + coche.size().x + ECART + mot.size().x + 16.0, 40.0);
+    // Au-dessus de la barre de messages.
+    let r = egui::Rect::from_min_size(ctx.content_rect().right_bottom() - egui::vec2(24.0, PIED + 16.0) - taille, taille);
+    p.add(ctx.global_style().visuals.popup_shadow.as_shape(r, 8));
+    p.rect(r, 8, fond_bulle(), egui::Stroke::new(1.0_f32, voile(40)), egui::StrokeKind::Inside);
+    let x = r.left() + 16.0;
+    let suite = x + coche.size().x + ECART;
+    p.galley(egui::pos2(x, r.center().y - coche.size().y / 2.0), coche, vert());
+    p.galley(egui::pos2(suite, r.center().y - mot.size().y / 2.0), mot, encre(255));
 }
 
 /// Texte entier au survol, copié d'un clic.
 fn copiable(ui: &mut egui::Ui, t: impl Into<RichText>, valeur: &str) {
     if valeur.is_empty() { return; }
     let t: RichText = t.into();
-    let l = ui.add(egui::Label::new(t.clone()).selectable(false).sense(egui::Sense::click())).on_hover_cursor(egui::CursorIcon::PointingHand);
-    if l.clicked() {
-        // Un texte court peut occuper toute la largeur d'une carte : on s'arrête là où il finit vraiment.
-        let large = egui::WidgetText::from(t).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Body).size().x;
-        copier(ui, l.rect.with_max_x(l.rect.right().min(l.rect.left() + large)), valeur);
-    }
+    let l = ui.add(egui::Label::new(t).selectable(false).sense(egui::Sense::click())).on_hover_cursor(egui::CursorIcon::PointingHand);
+    if l.clicked() { copier(ui, valeur); }
     l.on_hover_text(f!("{valeur}\nCliquer pour copier" => "{valeur}\nClick to copy"));
 }
 
@@ -986,12 +989,12 @@ impl App {
 
 
     fn page_journal(&mut self, ui: &mut egui::Ui) {
-        let (mut copier, mut vider) = (false, false);
+        let (mut copie, mut vider) = (false, false);
         ui.horizontal(|ui| {
             ui.heading(tr("Journal", "Log"));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 vider = ui.button(tr("Vider", "Clear")).clicked();
-                copier = ui.button(tr("Copier", "Copy")).on_hover_text(tr("Copie les lignes affichées", "Copies the lines shown")).clicked();
+                copie = ui.button(tr("Copier", "Copy")).on_hover_text(tr("Copie les lignes affichées", "Copies the lines shown")).clicked();
                 menu(ui, tr("Télécharger (.txt)", "Download (.txt)"), |ui| {
                     for (m, t) in [(Some(5), tr("5 dernières minutes", "Last 5 minutes")), (Some(10), tr("10 dernières minutes", "Last 10 minutes")), (Some(30), tr("30 dernières minutes", "Last 30 minutes")), (Some(60), tr("Dernière heure", "Last hour")), (Some(1440), tr("Dernières 24 heures", "Last 24 hours")), (None, tr("Tout le journal", "Whole log"))] {
                         if ui.button(t).clicked() { self.telecharge = Some(journal::telecharger(m, t)); ui.close(); }
@@ -1023,7 +1026,7 @@ impl App {
         let tout = journal::lignes();
         let l: Vec<&journal::Ligne> = tout.iter().rev().filter(|l| !self.problemes || matches!(l.niveau, Niveau::Erreur | Niveau::Attention))
             .filter(|l| q.is_empty() || format!("{} {} {}", l.date, l.source, l.texte).to_lowercase().contains(&q)).collect();
-        if copier { ui.ctx().copy_text(l.iter().map(|l| format!("{}  {}  {}\n", l.date, l.source, l.texte)).collect()); }
+        if copie && !l.is_empty() { copier(ui, &l.iter().map(|l| format!("{}  {}  {}\n", l.date, l.source, l.texte)).collect::<String>()); }
         if l.is_empty() { ui.add_space(8.0); ui.label(RichText::new(tr("Rien à afficher.", "Nothing to show.")).weak()); return; }
         let sources = largeur(ui, egui::TextStyle::Body, l.iter().map(|l| l.source.as_str()));
         TableBuilder::new(ui).id_salt("journal").striped(true).cell_layout(egui::Layout::left_to_right(egui::Align::Center))
@@ -1319,7 +1322,7 @@ impl App {
                                     0 => { ui.label(RichText::new(k).weak()); }
                                     1 => if copiable {
                                         let b = ui.small_button(tr("Copier", "Copy"));
-                                        if b.clicked() { copier(ui, b.rect, v); }
+                                        if b.clicked() { copier(ui, v); }
                                     },
                                     _ => { ui.add(egui::Label::new(v).selectable(true).wrap()); }
                                 }
@@ -2187,6 +2190,29 @@ mod tests {
     fn deplacement() {
         let m = [10.0, 50.0, 120.0];
         assert_eq!([(0, 40.0), (0, 60.0), (0, 500.0), (2, 60.0), (2, -5.0), (1, 50.0)].map(|(i, y)| place_voulue(&m, i, y)), [0, 1, 2, 2, 0, 1]);
+    }
+    #[test]
+    fn copie_confirmee_en_bas_a_droite() {
+        let ms = Duration::from_millis;
+        assert_eq!([0, 75, 150, 1000, 1925, 2000, 5000].map(|t| force_copie(ms(t)).map(|f| (f * 100.0).round())), [Some(0.0), Some(50.0), Some(100.0), Some(100.0), Some(50.0), None, None]);
+        let ctx = egui::Context::default();
+        installer(&ctx);
+        let fenetre = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1000.0, 700.0));
+        let image = |copie: bool| {
+            let mut s = ctx.run_ui(egui::RawInput { screen_rect: Some(fenetre), ..Default::default() }, |ui| { if copie { copier(ui, "192.168.1.192"); } montrer_copie(ui.ctx()); });
+            s.textures_delta.clear();
+            s
+        };
+        let mots = |s: &egui::FullOutput| s.shapes.iter().filter_map(|c| if let egui::Shape::Text(t) = &c.shape { Some((t.galley.text().to_owned(), t.visual_bounding_rect())) } else { None }).collect::<Vec<_>>();
+        // Rien tant que rien n'est copié.
+        assert!(mots(&image(false)).is_empty());
+        let s = image(true);
+        assert!(s.platform_output.commands.iter().any(|c| matches!(c, egui::OutputCommand::CopyText(t) if t == "192.168.1.192")));
+        thread::sleep(ms(200));
+        let m = mots(&image(false));
+        // Le mot seul : ce qui est copié, peut-être un mot de passe, n'est pas affiché.
+        assert_eq!(m.iter().map(|m| m.0.as_str()).collect::<Vec<_>>(), [ic::BIEN, tr("Copié", "Copied")]);
+        assert!(m.iter().all(|m| m.1.left() > 850.0 && m.1.right() < 976.0 && m.1.top() > 580.0 && m.1.bottom() < 700.0 - PIED));
     }
     #[test]
     fn actualiser_a_la_demande() {
