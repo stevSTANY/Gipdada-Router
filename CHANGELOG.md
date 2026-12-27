@@ -1,6 +1,6 @@
 # Changelog
 
-## Non publié
+## 0.8.2
 
 - Bbox : le logo Bouygues Telecom remplace l'icône générique.
 - Copier une adresse, un nom ou un mot de passe affiche « Copié » en bas à droite de la fenêtre, et non plus à côté du texte. Le bouton « Copier » du journal le confirme aussi.
