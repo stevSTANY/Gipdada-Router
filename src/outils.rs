@@ -122,7 +122,18 @@ impl App {
                 });
             });
             if e.voisins.is_empty() { ui.label(RichText::new(tr("Pour voir quels canaux sont déjà pris autour de toi.", "To see which channels are already used around you.")).weak()); return; }
-            if e.voisins.iter().any(|v| v.bande == 2) { ui.label(f!("Canal 2,4 GHz le moins encombré : {}" => "Least crowded 2.4 GHz channel: {}", canal_calme(&e.voisins))); }
+            let canal = self.capacites().canal;
+            for r in e.radios.iter().filter(|r| r.active) {
+                let Some(b) = r.bande.chars().next().and_then(|c| c.to_digit(10)) else { continue };
+                let Some(c) = canal_calme(&e.voisins, b as u8, &r.canaux, r.canal) else { continue };
+                ui.horizontal(|ui| {
+                    let bon = c == r.canal;
+                    ui.label(icone(if bon { ic::BIEN } else { ic::ATTENTION }, 14.0).color(if bon { vert() } else { orange() }));
+                    let bande = accueil::bande(&r.bande);
+                    ui.label(if bon { f!("{bande} : le canal {c} est déjà un bon choix" => "{bande}: channel {c} is already a good choice") } else { f!("{bande} : le canal {c} est moins encombré que le {}" => "{bande}: channel {c} is less crowded than {}", if r.canal > 0 { r.canal.to_string() } else { tr("canal actuel", "the current one").into() }) });
+                    if !bon && canal && r.canaux.contains(&c) && action(ui, libre, f!("Passer au canal {c}…" => "Switch to channel {c}…")).clicked() { self.demander_canal(r, Some(c)); }
+                });
+            }
             egui::Grid::new("voisins").num_columns(4).spacing([28.0, 4.0]).show(ui, |ui| {
                 for t in [tr("Réseau", "Network"), tr("Bande", "Band"), tr("Canal", "Channel"), "Signal"] { ui.strong(t); }
                 ui.end_row();

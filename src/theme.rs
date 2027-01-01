@@ -66,6 +66,11 @@ pub mod ic {
     pub const REPRENDRE: &str = "\u{E777}";
     pub const LIEN: &str = "\u{E71B}";
     pub const ETIQUETTE: &str = "\u{E8EC}";
+    pub const CROIX: &str = "\u{E711}";
+    pub const GROUPE: &str = "\u{E902}";
+    pub const CHERCHER: &str = "\u{E721}";
+    pub const TRI_HAUT: &str = "\u{E70E}";
+    pub const TRI_BAS: &str = "\u{E70D}";
 }
 
 /// Voile blanc, ou noir sur fond clair. a = opacité sur 255. (`from_white_alpha` d'egui corrige le gamma et sort bien trop clair.)

@@ -26,9 +26,18 @@ Installation silencieuse du MSI : `msiexec /i fichier.msi /qn ALLUSERS=1` pour t
 
 ## Données et confidentialité
 
-L'application communique uniquement avec les routeurs et les appareils du réseau local, à l'exception de la recherche de mises à jour sur GitHub, qui peut être désactivée dans les paramètres.
+L'application communique uniquement avec les routeurs et les appareils du réseau local, sauf dans ces cas :
 
-- Réglages, dernières lectures, journal et analyses : `%LOCALAPPDATA%\ControleReseau\`
+- recherche de mises à jour sur GitHub, qui peut être désactivée dans les paramètres ;
+- « Internet marche mal ? », quand on le lance : signaux vers Google, Quad9 et OpenDNS, puis recherche de `example.com` et `wikipedia.org` dans le DNS ;
+- test de débit, quand on le lance : données sans contenu échangées avec `speed.cloudflare.com` ;
+- surveillance des coupures, éteinte au départ : les mêmes signaux toutes les 30 secondes tant que l'application est ouverte.
+
+Comme pour tout site, ces services voient l'adresse IP publique. L'application n'envoie rien sur le réseau de la maison.
+
+Ce qui est gardé sur le PC :
+
+- Réglages, dernières lectures, journal, analyses, groupes, historique, coupures et tests de débit : `%LOCALAPPDATA%\ControleReseau\`
 - Mots de passe des routeurs : Gestionnaire d'identification de Windows (service « ControleReseau »)
 - Clés SSH des switchs 3Com déjà vus : `ssh_connus`, dans le premier dossier ci-dessus. Si une clé change, rien n'est envoyé au switch
 - Journal des appels : affiché seulement, jamais enregistré sur le PC.

@@ -10,6 +10,7 @@
 | Appareils connectés, carte | ✅ | ✅ | ✅ | ✅ ² | ✅ | ✅ ² | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ |
 | Renommer un appareil sur le routeur ³ | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ |
 | Bloquer Internet pour un appareil | ✅ | ❌ | ✅ | ❌ | ✅ | ➖ | ✅ | ✅ | Wi-Fi seulement | ✅ | ✅ | ❌ | ❌ |
+| Couper Internet à un groupe d'appareils | ✅ | ❌ | ✅ | ❌ | ✅ | ➖ | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ |
 | Réveil à distance (Wake-on-LAN) | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ✅ ⁶ | ✅ | ✅ | ❌ | ❌ |
 | Allumer ou éteindre le Wi-Fi | ✅ | ✅ | ✅ | ✅ | ✅ ⁴ | ✅ ⁴ | ✅ ⁴ | ✅ ⁴ | ✅ ⁴ | ✅ ⁴ | ✅ ⁴ | ❌ | ➖ |
 | Wi-Fi invité | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ➖ |
@@ -22,6 +23,7 @@
 | Durée du Wi-Fi invité | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ➖ |
 | Puissance et largeur du Wi-Fi | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ➖ |
 | Réseaux Wi-Fi voisins | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ➖ |
+| Canal Wi-Fi conseillé | ❌ | ✅ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ➖ |
 | Éjecter un appareil du Wi-Fi | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ➖ |
 | QR code et mot de passe du Wi-Fi | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ➖ |
 | Ouvrir et fermer des ports | ✅ | ✅ | ✅ | ❌ | ✅ | ➖ | ✅ | ✅ | ✅ ⁶ | ✅ | ✅ | ✅ | ➖ |

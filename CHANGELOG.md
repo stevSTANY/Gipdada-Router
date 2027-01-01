@@ -1,5 +1,19 @@
 # Changelog
 
+## Non publié
+
+- Nouvelle page « Internet » :
+  - « Internet marche mal ? » teste le PC, le Wi-Fi ou le câble, la box, Internet puis le DNS, et dit en une phrase d'où vient le problème. Accessible aussi depuis l'accueil.
+  - Test de débit : réception, envoi et temps de réponse, avec les anciens résultats.
+  - Coupures : date, durée et origine de chacune, à exporter pour l'opérateur. La surveillance est à activer.
+  - Historique du trafic, du signal de la fibre et du nombre d'appareils, sur 24 heures ou 7 jours.
+- Nouvelle page « Groupes » : range les appareils (« Consoles », « Enfants »…) et coupe ou rend Internet à tout un groupe.
+- Nouvelle page « Sécurité » : une note sur 20 et les points à corriger (Wi-Fi, pare-feu, UPnP, DMZ, ports ouverts, mises à jour).
+- Recherche partout avec Ctrl+K ou la loupe : un appareil, une adresse, un réglage ou une page.
+- Réseaux Wi-Fi voisins (Bbox, OpenWrt) : canal conseillé pour chaque bande, avec un bouton pour l'appliquer.
+- Appareils : tri par nom, adresse, liaison ou signal en cliquant sur le titre d'une colonne.
+- Export de la liste des appareils pour Excel, et de la carte du réseau entière en image.
+
 ## 0.8.3
 
 - « Copié » s'affiche plus bas, à droite de la barre de messages, et ne cache plus la page.

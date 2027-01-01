@@ -117,7 +117,7 @@ impl App {
             let boite = self.internet_n().or_else(|| self.boite_n());
             if let Some(i) = boite {
                 self.suivre_ports(ui, i);
-                self.internet(ui, i, &mut vers);
+                if self.internet(ui, i, &mut vers) { vers = Some(Page::Internet); let c = ui.ctx().clone(); self.diagnostiquer(&c); }
                 self.tuiles(ui, i, &mut vers);
             }
             if self.a_savoir(ui, boite, &mut vers) { neufs = boite.and_then(|i| self.fiches[i].etat.as_deref()).map_or(vec![], |e| e.clients.iter().filter(|c| nouveau(c)).map(|c| c.mac.clone()).collect()); }
@@ -128,8 +128,9 @@ impl App {
         if !neufs.is_empty() { (self.montres, self.contour, self.viser, self.en_carte) = (neufs, true, true, false); }
     }
 
-    /// Bandeau du haut : Internet marche ou non, par qui, et le trafic en direct.
-    fn internet(&self, ui: &mut egui::Ui, i: usize, vers: &mut Option<Page>) {
+    /// Bandeau du haut : Internet marche ou non, par qui, et le trafic en direct. Vrai si on demande un diagnostic.
+    fn internet(&self, ui: &mut egui::Ui, i: usize, vers: &mut Option<Page>) -> bool {
+        let mut aide = false;
         let f = &self.fiches[i];
         let vide = Etat::default();
         let e = f.etat.as_deref().unwrap_or(&vide);
@@ -164,6 +165,7 @@ impl App {
                         ui.label(e.info(k));
                         ui.add_space(8.0);
                     }
+                    aide = ui.link(tr("Internet marche mal ?", "Internet trouble?")).clicked();
                 });
             });
             if ui.available_width() < 215.0 { return; }
@@ -181,6 +183,7 @@ impl App {
                 }
             });
         }));
+        aide
     }
 
     /// Ce routeur dit-il l'état d'Internet ? Une borne seule ne le connaît pas.

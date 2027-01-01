@@ -623,10 +623,17 @@ pub fn fuseau() -> Option<(&'static str, &'static str)> {
     })
 }
 
-/// Parmi 1, 6 et 11 (les seuls canaux 2,4 GHz qui ne se recouvrent pas), celui où les voisins gênent le moins.
-pub fn canal_calme(l: &[Voisin]) -> u32 {
-    let gene = |c: u32| l.iter().filter(|v| v.bande == 2 && v.canal.abs_diff(c) < 5).map(|v| (v.signal + 95).max(0)).sum::<i64>();
-    [1, 6, 11].into_iter().min_by_key(|c| gene(*c)).unwrap_or(1)
+/// Canal conseillé d'après les voisins. 2,4 GHz : 1, 6 ou 11, les seuls qui ne se recouvrent pas. 5 et 6 GHz : ceux d'un même bloc de 80 MHz se gênent.
+/// Le canal actuel est gardé s'il est presque aussi bon : changer coupe tout le monde un instant. None : aucun voisin connu sur cette bande.
+pub fn canal_calme(l: &[Voisin], bande: u8, canaux: &[u32], actuel: u32) -> Option<u32> {
+    if !l.iter().any(|v| v.bande == bande) { return None; }
+    let bloc = |c: u32| if bande == 6 { (c.saturating_sub(1)) / 16 } else if c >= 149 { 100 + (c - 149) / 16 } else { c.saturating_sub(36) / 16 };
+    let gene = |c: u32| l.iter().filter(|v| v.bande == bande && if bande == 2 { v.canal.abs_diff(c) < 5 } else { bloc(v.canal) == bloc(c) }).map(|v| (v.signal + 95).max(0)).sum::<i64>()
+        // Partagés avec les radars : jusqu'à 10 minutes d'attente, et la box peut en être chassée.
+        + if bande == 5 && (52..=144).contains(&c) { 60 } else { 0 };
+    let possibles: Vec<u32> = if bande == 2 { [1, 6, 11].into_iter().filter(|c| canaux.is_empty() || canaux.contains(c)).collect() } else { canaux.iter().copied().filter(|c| *c > 0).collect() };
+    let mieux = possibles.into_iter().min_by_key(|c| gene(*c))?;
+    Some(if actuel > 0 && gene(actuel) <= gene(mieux) + 15 { actuel } else { mieux })
 }
 
 pub fn txt(v: &Value) -> String {
@@ -809,9 +816,16 @@ mod tests {
     #[test]
     fn canal_le_plus_calme() {
         let v = |canal, signal| Voisin { canal, signal, bande: 2, ..Default::default() };
-        assert_eq!(canal_calme(&[v(1, -40), v(6, -80), v(11, -50)]), 6);
-        assert_eq!(canal_calme(&[v(3, -40), v(11, -70), Voisin { canal: 100, bande: 5, signal: -20, ..Default::default() }]), 11);
-        assert_eq!(canal_calme(&[]), 1);
+        assert_eq!(canal_calme(&[v(1, -40), v(6, -80), v(11, -50)], 2, &[], 1), Some(6));
+        assert_eq!(canal_calme(&[v(3, -40), v(11, -70), Voisin { canal: 100, bande: 5, signal: -20, ..Default::default() }], 2, &[1, 6, 11, 13], 6), Some(11));
+        assert_eq!(canal_calme(&[], 2, &[], 1), None);
+        // Presque aussi bon : on ne coupe pas le Wi-Fi pour ça.
+        assert_eq!(canal_calme(&[v(1, -80), v(6, -85)], 2, &[], 1), Some(1));
+        let w = |canal, signal| Voisin { canal, signal, bande: 5, ..Default::default() };
+        // 44 gêne 36 (même bloc). Les canaux radar ne sont conseillés que si le reste est très pris.
+        assert_eq!(canal_calme(&[w(44, -50)], 5, &[36, 52, 100, 149], 36), Some(149));
+        assert_eq!(canal_calme(&[w(44, -50)], 5, &[36, 52, 100], 36), Some(36));
+        assert_eq!(canal_calme(&[w(44, -50), w(40, -45)], 5, &[36, 52, 100], 36), Some(52));
     }
     #[test]
     fn heure_du_pc() {

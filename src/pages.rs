@@ -199,6 +199,13 @@ impl App {
     }
 
     /// Une bande : ce qu'elle sait faire, puis son canal, sa puissance et sa largeur.
+    /// None : canal automatique.
+    pub fn demander_canal(&mut self, r: &Radio, canal: Option<u32>) {
+        self.demander(Action::Canal(r.id.clone(), canal), f!("Passer le Wi-Fi {} sur {} ? Les appareils de cette bande seront coupés quelques instants{}." => "Switch the {} Wi-Fi to {}? Devices on this band will be cut off for a moment{}.", r.bande,
+            canal.map_or(tr("le canal automatique", "the automatic channel").into(), |c| f!("le canal {c}" => "channel {c}")),
+            if canal.is_some_and(|c| (52..=144).contains(&c)) { tr(", et jusqu'à 10 minutes à cause de la détection radar de ce canal", ", and for up to 10 minutes because of radar detection on this channel") } else { "" }));
+    }
+
     fn radio(&mut self, ui: &mut egui::Ui, r: &Radio, libre: bool) {
         let k = self.capacites();
         let canal_reglable = k.canal && !r.canaux.is_empty();
@@ -236,9 +243,7 @@ impl App {
                         for c in &r.canaux { option(ui, &mut canal, Some(*c), f!("Canal {c}" => "Channel {c}")); }
                     }));
                     if canal != avant {
-                        self.demander(Action::Canal(r.id.clone(), canal), f!("Passer le Wi-Fi {} sur {} ? Les appareils de cette bande seront coupés quelques instants{}." => "Switch the {} Wi-Fi to {}? Devices on this band will be cut off for a moment{}.", r.bande,
-                            canal.map_or(tr("le canal automatique", "the automatic channel").into(), |c| f!("le canal {c}" => "channel {c}")),
-                            if canal.is_some_and(|c| (52..=144).contains(&c)) { tr(", et jusqu'à 10 minutes à cause de la détection radar de ce canal", ", and for up to 10 minutes because of radar detection on this channel") } else { "" }));
+                        self.demander_canal(r, canal);
                     }
                 }
                 self.puissance_et_largeur(ui, r, libre);

@@ -24,9 +24,18 @@ Each release contains a `SHA256SUMS.txt` file. To check a downloaded installer: 
 
 ## Data and privacy
 
-The application only communicates with the routers and devices on the local network, except for the update check on GitHub, which can be turned off in the settings.
+The application only communicates with the routers and devices on the local network, except in these cases:
 
-- Settings, last reads, log and scans: `%LOCALAPPDATA%\ControleReseau\`
+- the update check on GitHub, which can be turned off in the settings;
+- "Internet trouble?", when started: signals to Google, Quad9 and OpenDNS, then a DNS lookup of `example.com` and `wikipedia.org`;
+- the speed test, when started: empty data exchanged with `speed.cloudflare.com`;
+- outage watching, off by default: the same signals every 30 seconds while the application is open.
+
+Like any website, these services see the public IP address. The application sends nothing about the home network.
+
+What is kept on the PC:
+
+- Settings, last reads, log, scans, groups, history, outages and speed tests: `%LOCALAPPDATA%\ControleReseau\`
 - Router passwords: Windows Credential Manager ("ControleReseau" service)
 - SSH keys of 3Com switches already seen: `ssh_connus`, in the first folder above. If a key changes, nothing is sent to the switch
 - Call log: displayed only, never saved on the PC.
