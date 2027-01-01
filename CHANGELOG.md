@@ -1,5 +1,9 @@
 # Changelog
 
+## Non publié
+
+- La souris devient une main sur tout ce qui se copie : adresses, modèle, numéro de série et boutons « Copier ». Dans la fiche d'un appareil, un clic sur une valeur la copie aussi.
+
 ## 0.8.2
 
 - Bbox : le logo Bouygues Telecom remplace l'icône générique.

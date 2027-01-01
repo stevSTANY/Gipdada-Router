@@ -322,6 +322,15 @@ fn copiable(ui: &mut egui::Ui, t: impl Into<RichText>, valeur: &str) {
     copiable_etiquette(ui, egui::Label::new(t.into()), valeur, egui::Sense::click());
 }
 
+/// Ce qui se copie montre la main. Le texte reste sélectionnable, et un clic le copie en entier.
+fn copie_au_clic(ui: &egui::Ui, r: egui::Response, valeur: &str) {
+    if r.clicked() { copier(ui, valeur); }
+    r.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(tr("Cliquer pour copier", "Click to copy"));
+}
+
+/// Bouton « Copier », avec la main comme le reste de ce qui se copie.
+fn bouton_copier(ui: &mut egui::Ui, b: egui::Button<'_>) -> egui::Response { ui.add(b).on_hover_cursor(egui::CursorIcon::PointingHand) }
+
 /// Comme `copiable`. Avec `click_and_drag`, un clic lent ou un glissé pour sélectionner copie aussi ; pas dans une carte qu'on déplace.
 fn copiable_etiquette(ui: &mut egui::Ui, l: egui::Label, valeur: &str, sens: egui::Sense) {
     if valeur.is_empty() { return; }
@@ -1016,7 +1025,7 @@ impl App {
             ui.heading(tr("Journal", "Log"));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 vider = ui.button(tr("Vider", "Clear")).clicked();
-                copie = ui.button(tr("Copier", "Copy")).on_hover_text(tr("Copie les lignes affichées", "Copies the lines shown")).clicked();
+                copie = bouton_copier(ui, egui::Button::new(tr("Copier", "Copy"))).on_hover_text(tr("Copie les lignes affichées", "Copies the lines shown")).clicked();
                 menu(ui, tr("Télécharger (.txt)", "Download (.txt)"), |ui| {
                     for (m, t) in [(Some(5), tr("5 dernières minutes", "Last 5 minutes")), (Some(10), tr("10 dernières minutes", "Last 10 minutes")), (Some(30), tr("30 dernières minutes", "Last 30 minutes")), (Some(60), tr("Dernière heure", "Last hour")), (Some(1440), tr("Dernières 24 heures", "Last 24 hours")), (None, tr("Tout le journal", "Whole log"))] {
                         if ui.button(t).clicked() { self.telecharge = Some(journal::telecharger(m, t)); ui.close(); }
@@ -1343,10 +1352,12 @@ impl App {
                                 match n {
                                     0 => { ui.label(RichText::new(k).weak()); }
                                     1 => if copiable {
-                                        let b = ui.small_button(tr("Copier", "Copy"));
-                                        if b.clicked() { copier(ui, v); }
+                                        if bouton_copier(ui, egui::Button::new(tr("Copier", "Copy")).small()).clicked() { copier(ui, v); }
                                     },
-                                    _ => { ui.add(egui::Label::new(v).selectable(true).wrap()); }
+                                    _ => {
+                                        let r = ui.add(egui::Label::new(v).selectable(true).wrap());
+                                        if copiable { copie_au_clic(ui, r, v); }
+                                    }
                                 }
                             });
                         }
@@ -2244,6 +2255,32 @@ mod tests {
         let non = [("Allumée depuis", "21 j 6 h"), ("Mémoire libre", "512 / 1024 Mo"), ("Signal fibre reçu", "-19.8 dBm (bon)"), ("Internet", "Connecté"), ("Date", "05/12/2026 06:41"), ("Logiciel", "24.10.1"), ("", "")];
         for (n, v) in oui { assert!(a_copier(n, v), "{n}"); }
         for (n, v) in non { assert!(!a_copier(n, v), "{n}"); }
+    }
+    #[test]
+    fn la_main_sur_ce_qui_se_copie() {
+        let ctx = egui::Context::default();
+        installer(&ctx);
+        let curseur = |n: usize| {
+            let (mut place, mut c) = (egui::Pos2::ZERO, egui::CursorIcon::Default);
+            // Plusieurs images : egui sait d'après la précédente ce que la souris survole.
+            for _ in 0..3 {
+                let mut s = ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(600.0, 400.0))), events: vec![egui::Event::PointerMoved(place)], ..Default::default() }, |ui| {
+                    let haut = ui.cursor().min;
+                    match n {
+                        0 => { let r = texte_long(ui, "192.0.2.1", 300.0); copie_au_clic(ui, r, "192.0.2.1"); }
+                        1 => copiable(ui, "192.0.2.1", "192.0.2.1"),
+                        2 => { bouton_copier(ui, egui::Button::new("Copier")); }
+                        _ => { texte_long(ui, "512 / 1024 Mo", 300.0); }
+                    }
+                    place = haut + egui::vec2(12.0, 8.0);
+                });
+                s.textures_delta.clear();
+                c = s.platform_output.cursor_icon;
+            }
+            c
+        };
+        assert_eq!([0, 1, 2].map(curseur), [egui::CursorIcon::PointingHand; 3]);
+        assert_ne!(curseur(3), egui::CursorIcon::PointingHand);
     }
     #[test]
     fn copie_confirmee_en_bas_a_droite() {

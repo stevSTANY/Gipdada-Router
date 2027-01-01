@@ -53,10 +53,7 @@ impl App {
                     ui.add(egui::Label::new(RichText::new(champ(k)).weak()).extend());
                     let v = champ(v);
                     let r = texte_long(ui, &v, max);
-                    if a_copier(k, &v) {
-                        if r.clicked() { copier(ui, &v); }
-                        r.on_hover_text(tr("Cliquer pour copier", "Click to copy"));
-                    }
+                    if a_copier(k, &v) { copie_au_clic(ui, r, &v); }
                     ui.end_row();
                 });
             };
@@ -149,7 +146,7 @@ impl App {
                     }
                     if (k.reseau || invite.is_some()) && !r.ssid.is_empty() && action(ui, libre, tr("Nom et mot de passe…", "Name and password…")).clicked() { self.ouvrir_reseau(r, e); }
                     if let Some(c) = cle {
-                        if !c.is_empty() { let b = ui.button(tr("Copier le mot de passe", "Copy the password")); if b.clicked() { copier(ui, c); } }
+                        if !c.is_empty() { if bouton_copier(ui, egui::Button::new(tr("Copier le mot de passe", "Copy the password"))).clicked() { copier(ui, c); } }
                         if bouton(ui, true, ic::QR, if ouvert { tr("Masquer", "Hide") } else { "QR code" }).clicked() { self.qr = (!ouvert).then(|| code.clone()); self.qr_image = None; }
                     }
                     let t = match invite {
