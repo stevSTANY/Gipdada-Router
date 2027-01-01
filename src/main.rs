@@ -661,7 +661,7 @@ enum Page { Accueil, Decouverte, Carte, Internet, Groupes, Securite, Journal, An
 #[derive(PartialEq, Clone, Copy, Debug)]
 enum Onglet { Resume, Appareils, Wifi, Ports, Parefeu, Dhcp, Telephone, Systeme }
 
-struct Demande { fiche: usize, action: Action, /** Envoyées juste après, pour tout un groupe. */ suite: Vec<Action>, texte: String, mot: Option<&'static str>, saisie: String }
+struct Demande { fiche: usize, action: Action, /** Envoyées juste après, pour tout un groupe. */ suite: Vec<Action>, /** Coupure pour un moment : rendre Internet après ces minutes. */ minutes: Option<u64>, texte: String, mot: Option<&'static str>, saisie: String }
 
 /// Renommage en cours, et sur quels routeurs l'enregistrer.
 struct Renommage { mac: String, ancien: String, nom: String, cibles: Vec<(usize, bool)> }
@@ -718,6 +718,8 @@ struct App {
     groupes: Vec<groupes::Groupe>,
     /// Groupe en cours de modification.
     groupe: Option<groupes::Edition>,
+    retours: Vec<groupes::Retour>,
+    pings: groupes::Pings,
     palette: palette::Palette,
     diagnostic: diagnostic::Diagnostic,
     vitesse: vitesse::Vitesse,
@@ -786,7 +788,7 @@ impl App {
         let mut a = Self { fiches, page: Page::Accueil, avant: vec![], apres: vec![], recherche: Default::default(), ajout: String::new(), ajout_rx: None, ajout_erreur: None, retrait: None, tenu: None, mica: false, transparent: transparence(), theme: None, fond_attendu: false, fenetre, cadence: cadence::Cadence::new(fenetre), apparence_lue: None, liste_gardee: Default::default(), carte_gardee: Default::default(), barre: Default::default(), problemes: false, telecharge: None, page_rx: None, sans_page: None,
             #[cfg(debug_assertions)]
             gestes: 0,
-            filtre: String::new(), tri_appels: Default::default(), montres: vec![], contour: false, viser: false, demande: None, detail: None, renommer: None, groupes: historique::lire("groupes.json"), groupe: None, palette: Default::default(), diagnostic: Default::default(), vitesse: vitesse::Vitesse::new(), historique: historique::Historique::new(reglages.garder_historique), tri: (vues::Tri::Ip, false), image_voulue: false, image_carte: None, avance: Default::default(), noms: lire_noms(), maj: maj::Maj::new(), qr: None, en_carte: false, qr_image: None, hors_ligne: reglages.hors_ligne, reglages, dmz: String::new(), reserve: Default::default(),
+            filtre: String::new(), tri_appels: Default::default(), montres: vec![], contour: false, viser: false, demande: None, detail: None, renommer: None, groupes: historique::lire("groupes.json"), groupe: None, retours: historique::lire("retours.json"), pings: Default::default(), palette: Default::default(), diagnostic: Default::default(), vitesse: vitesse::Vitesse::new(), historique: historique::Historique::new(reglages.garder_historique), tri: (vues::Tri::Ip, false), image_voulue: false, image_carte: None, avance: Default::default(), noms: lire_noms(), maj: maj::Maj::new(), qr: None, en_carte: false, qr_image: None, hors_ligne: reglages.hors_ligne, reglages, dmz: String::new(), reserve: Default::default(),
             regle: NouvelleRegle { proto: "TCP".into(), ..Default::default() },
             modifiee: None,
             ouverture: Ouverture::default(),
@@ -816,7 +818,7 @@ impl App {
     fn reculer(&mut self) { if let Some(p) = self.avant.pop() { self.apres.push(std::mem::replace(&mut self.page, p)); self.page_ouverte(); } }
     fn avancer(&mut self) { if let Some(p) = self.apres.pop() { self.avant.push(std::mem::replace(&mut self.page, p)); self.page_ouverte(); } }
 
-    fn page_ouverte(&mut self) { self.filtre.clear(); self.telecharge = None; self.qr = None; self.qr_image = None; self.montres.clear(); self.contour = false; self.image_voulue = false; }
+    fn page_ouverte(&mut self) { self.filtre.clear(); self.telecharge = None; self.qr = None; self.qr_image = None; self.montres.clear(); self.contour = false; self.image_voulue = false; self.pings = Default::default(); }
 
     fn ecrire_reglages(&self) { if let Err(x) = ecrire("reglages.json", &self.reglages) { noter(Niveau::Erreur, "App", f!("Paramètres non enregistrés : {x}" => "Settings not saved: {x}")); } }
 
@@ -983,10 +985,12 @@ impl App {
             let geres: Vec<&String> = self.fiches.iter().filter_map(|f| f.etat.as_deref()).flat_map(|e| &e.geres).collect();
             for t in self.recherche.trouves.iter().filter(|t| !geres.contains(&&t.ip) || self.fiches.iter().any(|f| f.c.ip == t.ip)) {
                 carte(ui, |ui| ui.horizontal(|ui| {
+                    // Rien à copier ici : les infos d'un routeur se copient sur ses pages.
+                    ui.style_mut().interaction.selectable_labels = false;
                     logos::logo(ui, t.genre.unwrap_or(""), &format!("{} {}", t.nom, t.detail));
                     ui.add_space(6.0);
                     ui.vertical(|ui| {
-                        ui.horizontal(|ui| { ui.label(titre(&t.nom)); copiable(ui, RichText::new(&t.ip).weak(), &t.ip); });
+                        ui.horizontal(|ui| { ui.label(titre(&t.nom)); ui.label(RichText::new(&t.ip).weak()); });
                         if !t.detail.is_empty() { ui.label(RichText::new(&t.detail).weak()); }
                     });
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -1002,10 +1006,11 @@ impl App {
             // Ajoutés mais éteints ou pas encore vus : on doit pouvoir les retirer aussi.
             for (i, f) in self.fiches.iter().enumerate().filter(|(_, f)| !self.recherche.trouves.iter().any(|t| t.ip == f.c.ip)) {
                 carte(ui, |ui| ui.horizontal(|ui| {
+                    ui.style_mut().interaction.selectable_labels = false;
                     logos::logo(ui, &f.c.genre, &f.c.nom);
                     ui.add_space(6.0);
                     ui.vertical(|ui| {
-                        ui.horizontal(|ui| { ui.label(titre(&f.c.nom)); copiable(ui, RichText::new(&f.c.ip).weak(), &f.c.ip); });
+                        ui.horizontal(|ui| { ui.label(titre(&f.c.nom)); ui.label(RichText::new(&f.c.ip).weak()); });
                         ui.label(RichText::new(if self.recherche.encours() { tr("Pas encore vu par la recherche", "Not seen by the search yet") } else { tr("Pas trouvé sur le réseau en ce moment", "Not found on the network right now") }).weak());
                     });
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -1325,7 +1330,7 @@ impl App {
 
     fn demander(&mut self, action: Action, texte: impl Into<String>) {
         let mot = action.mot();
-        self.demande = Some(Demande { fiche: self.courant(), action, suite: vec![], texte: texte.into(), mot, saisie: String::new() });
+        self.demande = Some(Demande { fiche: self.courant(), action, suite: vec![], minutes: None, texte: texte.into(), mot, saisie: String::new() });
     }
 
     fn confirmation(&mut self, ctx: &egui::Context) {
@@ -1349,7 +1354,11 @@ impl App {
             });
         });
         if oui {
-            if let Some(d) = self.demande.take() { for a in std::iter::once(d.action).chain(d.suite) { self.fiches[d.fiche].envoyer(Cmd::Agir(a)); } }
+            if let Some(d) = self.demande.take() {
+                let actions: Vec<Action> = std::iter::once(d.action).chain(d.suite).collect();
+                self.noter_retour(d.fiche, &actions, d.minutes);
+                for a in actions { self.fiches[d.fiche].envoyer(Cmd::Agir(a)); }
+            }
         } else if non || m.should_close() { self.demande = None; }
     }
 
@@ -1674,6 +1683,7 @@ impl App {
         let vise = l.iter().position(|c| self.montres.contains(&c.mac)).filter(|_| std::mem::take(&mut self.viser));
         let force = ui.ctx().animate_bool(egui::Id::unique("contour des appareils"), self.contour);
         let mut cadres = vec![];
+        let clic_droit = ui.input(|i| i.pointer.secondary_clicked());
         ui.push_id("appareils", |ui| outils::defilement(ui, &mini).show(ui, |ui| {
             // Sur une borne, c'est son Wi-Fi qui est refusé ; ailleurs, c'est Internet qui est coupé.
             let bloque_ = if self.capacites().filtre { tr("Bloqué : ce routeur lui refuse son Wi-Fi. Menu « … » pour le débloquer.", "Blocked: this router refuses it on its Wi-Fi. Use the \"…\" menu to unblock it.") } else { tr("Bloqué : ce routeur lui coupe Internet, mais il reste joignable dans la maison. Menu « … » pour le débloquer.", "Blocked: this router cuts off its Internet, but it can still be reached at home. Use the \"…\" menu to unblock it.") };
@@ -1721,6 +1731,8 @@ impl App {
                     }));
                     if c.bloque { ui.label(icone(ic::CADENAS, 12.0).color(rouge())).on_hover_text(bloque_); }
                 });
+                // Clic droit n'importe où sur la ligne, même sur un texte qui se copie.
+                if clic_droit && r.response().contains_pointer() { self.detail = Some((c.clone(), c.ip.clone())); }
                 if force > 0.0 && self.montres.contains(&c.mac) { cadres.push(r.response().rect); }
             })).inner_rect;
             let vue = vue.intersect(ui.clip_rect());
@@ -1923,6 +1935,14 @@ impl eframe::App for App {
         }
     }
 
+    /// Avant chaque image, et seul appelé quand la fenêtre est réduite : l'historique et la fin d'une coupure continuent.
+    fn logic(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        for f in &mut self.fiches { f.recevoir(); }
+        self.suivre_historique(ctx);
+        self.suivre_retours(historique::maintenant());
+        ctx.request_repaint_after(Duration::from_secs(1));
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, cadre: &mut eframe::Frame) {
         self.cadence.attendre();
         if let Some(v) = self.image_carte.take() {
@@ -1948,13 +1968,12 @@ impl eframe::App for App {
             self.mica = poser_fond(self.fenetre, if self.fond_attendu { Fond::Simple } else { self.fond() });
             ctx.request_repaint();
         }
-        for f in &mut self.fiches { f.recevoir(); }
         let c = ctx.clone();
         self.analyses.suivre(move || c.request_repaint());
         self.maj.suivre();
         self.diagnostic.suivre();
         self.vitesse.suivre();
-        self.suivre_historique(ctx);
+        self.pings.suivre();
         if self.reglages.maj && self.maj.a_chercher() { let c = ctx.clone(); self.maj.chercher(move || c.request_repaint()); }
         self.recherche.suivre();
         if let Some((ip, r)) = self.page_rx.as_ref().and_then(|(ip, rx)| rx.try_recv().ok().map(|r| (ip.clone(), r))) {

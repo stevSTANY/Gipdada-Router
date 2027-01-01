@@ -7,11 +7,16 @@
   - Test de débit : réception, envoi et temps de réponse, avec les anciens résultats.
   - Coupures : date, durée et origine de chacune, à exporter pour l'opérateur. La surveillance est à activer.
   - Historique du trafic, du signal de la fibre et du nombre d'appareils, sur 24 heures ou 7 jours.
-- Nouvelle page « Groupes » : range les appareils (« Consoles », « Enfants »…) et coupe ou rend Internet à tout un groupe.
+- Nouvelle page « Groupes » : range les appareils (« Consoles », « Enfants »…) et agit sur tout un groupe :
+  - couper ou rendre Internet, ou le couper 30 minutes, 1 heure ou 2 heures ;
+  - réveiller les appareils (Wake-on-LAN) ;
+  - tester qui répond, réserver leurs adresses IP, exporter le groupe pour Excel.
 - Nouvelle page « Sécurité » : une note sur 20 et les points à corriger (Wi-Fi, pare-feu, UPnP, DMZ, ports ouverts, mises à jour).
 - Recherche partout avec Ctrl+K ou la loupe : un appareil, une adresse, un réglage ou une page.
 - Réseaux Wi-Fi voisins (Bbox, OpenWrt) : canal conseillé pour chaque bande, avec un bouton pour l'appliquer.
 - Appareils : tri par nom, adresse, liaison ou signal en cliquant sur le titre d'une colonne.
+- Clic droit sur un appareil, dans une liste, la carte ou un groupe : ses détails s'ouvrent.
+- Découverte : les infos des box et des routeurs ne se copient plus d'un clic. Celles des autres équipements, si.
 - Export de la liste des appareils pour Excel, et de la carte du réseau entière en image.
 
 ## 0.8.3

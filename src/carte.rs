@@ -322,7 +322,7 @@ fn dessiner_puce(ui: &mut Ui, c: &Client, (routeur, i): (&str, usize), r: Rect, 
     ecrire(ui, pos2(r.left() + 38.0, r.top() + 30.0), &detail, FontId::proportional(12.0), encre(165).gamma_multiply(force), r.width() - 58.0);
     let etat = if c.bloque { rouge() } else if !c.actif { encre(160) } else { match c.signal { Some(s) if s <= -76 => rouge(), Some(s) if s <= -65 => orange(), _ => vert() } };
     ui.painter().circle_filled(pos2(r.right() - 12.0, r.center().y), 4.0, etat.gamma_multiply(force));
-    if rep.clicked() { *clic = Some(Clic::Appareil(Box::new(c.clone()))); }
+    if rep.clicked() || rep.secondary_clicked() { *clic = Some(Clic::Appareil(Box::new(c.clone()))); }
     rep.on_hover_text(format!("{nom}\n{}\n{}{}", c.ip, c.mac, if c.bloque { tr("\nInternet bloqué", "\nInternet blocked") } else { "" }));
 }
 

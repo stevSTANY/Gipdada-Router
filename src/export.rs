@@ -108,6 +108,10 @@ impl App {
         let mut vus = std::collections::HashSet::new();
         let mut l: Vec<Client> = ordre.into_iter().flat_map(|i| self.clients_de(i)).filter(|c| (c.actif || self.hors_ligne) && vus.insert(c.mac.clone()) && (q.is_empty() || format!("{} {} {}", c.nom, c.ip, c.mac).to_lowercase().contains(&q))).collect();
         l.sort_by_key(|c| c.ip.parse::<std::net::Ipv4Addr>().map_or(u32::MAX, u32::from));
+        self.table(&l)
+    }
+
+    pub fn table(&self, l: &[Client]) -> Vec<Vec<String>> {
         let oui = |b| if b { tr("oui", "yes") } else { tr("non", "no") }.to_string();
         std::iter::once([tr("Nom", "Name"), tr("Adresse IP", "IP address"), tr("Adresse MAC", "MAC address"), tr("Liaison", "Link"), "Signal (dBm)", tr("Connecté", "Connected"), tr("Bloqué", "Blocked"), tr("Groupes", "Groups"), tr("Fabricant", "Manufacturer")].map(String::from).to_vec())
             .chain(l.iter().map(|c| vec![c.nom.clone(), c.ip.clone(), c.mac.clone(), champ(&c.lien), c.signal.map_or(String::new(), |s| s.to_string()), oui(c.actif), oui(c.bloque),

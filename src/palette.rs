@@ -36,7 +36,7 @@ impl App {
             c(ic::DECOUVERTE, tr("Découverte", "Discovery"), app, "ajouter routeur box add router", Page::Decouverte),
             c(ic::CARTE, tr("Cartographie", "Network map"), app, "carte map plan", Page::Carte),
             c(ic::MONDE, "Internet", tr("Diagnostic, test de débit, coupures, historique", "Diagnosis, speed test, outages, history"), "internet marche mal vitesse debit speed test coupures panne historique courbes fibre ping dns", Page::Internet),
-            c(ic::GROUPE, tr("Groupes", "Groups"), app, "enfants consoles couper internet kids", Page::Groupes),
+            c(ic::GROUPE, tr("Groupes", "Groups"), app, "enfants consoles couper internet kids reveiller wake on lan wol", Page::Groupes),
             c(ic::BOUCLIER, tr("Sécurité", "Security"), tr("Bilan et corrections", "Report and fixes"), "bilan note risque score", Page::Securite),
             c(ic::JOURNAL, tr("Journal", "Log"), app, "erreurs errors", Page::Journal),
             c(ic::ANALYSE, tr("Analyser", "Scan"), app, "nmap ports", Page::Analyse),
@@ -44,6 +44,7 @@ impl App {
         ];
         let p = tr("Paramètres", "Settings");
         for (ic, n, m) in [(ic::LANGUE, tr("Langue", "Language"), "anglais francais english french"), (ic::LUMIERE, tr("Thème", "Theme"), "sombre clair dark light"), (ic::COULEUR, tr("Fond de la fenêtre", "Window background"), "mica transparence"), (ic::ACTUALISER, tr("Actualisation automatique", "Automatic refresh"), "f5"), (ic::MAJ, tr("Mises à jour de l'application", "Application updates"), "version update"), (ic::DOSSIER, tr("Dossier de l'app", "App folder"), "donnees data")] { l.push(c(ic, n, p, m, Page::Reglages)); }
+        for g in &self.groupes { l.push(c(ic::GROUPE, &g.nom, tr("Groupe d'appareils", "Device group"), "", Page::Groupes)); }
         for f in &self.fiches {
             let (id, nom, k) = (&f.c.id, f.c.nom.as_str(), f.capacites());
             let page = |o| Page::Routeur(id.clone(), o);
