@@ -331,6 +331,11 @@ fn copie_au_clic(ui: &egui::Ui, r: egui::Response, valeur: &str) {
 /// Bouton « Copier », avec la main comme le reste de ce qui se copie.
 fn bouton_copier(ui: &mut egui::Ui, b: egui::Button<'_>) -> egui::Response { ui.add(b).on_hover_cursor(egui::CursorIcon::PointingHand) }
 
+/// Nom d'un appareil, coupé s'il manque de place. Sans nom, `repli` s'affiche et rien ne se copie.
+fn nom_appareil(ui: &mut egui::Ui, nom: &str, repli: &str) {
+    if nom.is_empty() { ui.add(egui::Label::new(repli).truncate()); } else { copiable_etiquette(ui, egui::Label::new(nom).truncate(), nom, egui::Sense::click()); }
+}
+
 /// Comme `copiable`. Avec `click_and_drag`, un clic lent ou un glissé pour sélectionner copie aussi ; pas dans une carte qu'on déplace.
 fn copiable_etiquette(ui: &mut egui::Ui, l: egui::Label, valeur: &str, sens: egui::Sense) {
     if valeur.is_empty() { return; }
@@ -1002,7 +1007,7 @@ impl App {
                 ui.add_space(8.0);
                 ui.label(titre(tr("Autres équipements réseau vus par la box", "Other network equipment seen by the router")));
                 carte(ui, |ui| egui::Grid::new("equipements").num_columns(4).spacing([22.0, 8.0]).show(ui, |ui| for c in l {
-                    ui.horizontal(|ui| { point(ui, if c.actif { vert() } else { encre(160) }); ui.label(&c.nom); });
+                    ui.horizontal(|ui| { point(ui, if c.actif { vert() } else { encre(160) }); copiable(ui, &c.nom, &c.nom); });
                     copiable(ui, &c.ip, &c.ip);
                     copiable(ui, RichText::new(&c.mac).monospace(), &c.mac);
                     ui.label(RichText::new(champ(&c.lien)).weak());
@@ -1335,6 +1340,8 @@ impl App {
         let mut fermer = false;
         let m = dialogue("appareil", ctx).show(ctx, |ui| {
             ui.set_width(640.0);
+            // Les boutons « Copier » suffisent : le texte lui-même ne se copie ni ne se sélectionne.
+            ui.style_mut().interaction.selectable_labels = false;
             ui.heading(if c.nom.is_empty() { tr("(sans nom)", "(no name)") } else { &c.nom });
             let noms = largeur(ui, egui::TextStyle::Body, c.details.iter().map(|(k, _)| k.as_str()).chain([tr("Adresse MAC", "MAC address")]));
             ui.scope(|ui| {
@@ -1354,10 +1361,7 @@ impl App {
                                     1 => if copiable {
                                         if bouton_copier(ui, egui::Button::new(tr("Copier", "Copy")).small()).clicked() { copier(ui, v); }
                                     },
-                                    _ => {
-                                        let r = ui.add(egui::Label::new(v).selectable(true).wrap());
-                                        if copiable { copie_au_clic(ui, r, v); }
-                                    }
+                                    _ => { ui.add(egui::Label::new(v).wrap()); }
                                 }
                             });
                         }
@@ -1651,7 +1655,7 @@ impl App {
             .header(25.0, |mut h| for t in [tr("Nom", "Name"), tr("Adresse IP", "IP address"), tr("Adresse MAC", "MAC address"), tr("Liaison", "Link"), "Signal", ""] { h.col(|ui| { ui.strong(t); }); })
             .body(|b| b.rows(33.0, l.len(), |mut r| {
                 let c = &l[r.index()];
-                r.col(|ui| { point(ui, if c.actif { vert() } else { encre(160) }); ui.add(egui::Label::new(if c.nom.is_empty() { tr("(sans nom)", "(no name)") } else { &c.nom }).truncate()).on_hover_text(&c.nom); });
+                r.col(|ui| { point(ui, if c.actif { vert() } else { encre(160) }); nom_appareil(ui, &c.nom, tr("(sans nom)", "(no name)")); });
                 r.col(|ui| { ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate); copiable(ui, &c.ip, &c.ip); });
                 r.col(|ui| copiable(ui, RichText::new(&c.mac).monospace(), &c.mac));
                 r.col(|ui| { ui.label(champ(&c.lien)); });

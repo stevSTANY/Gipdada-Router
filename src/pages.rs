@@ -433,7 +433,7 @@ impl App {
                             let (nom, ip, mac, actif) = &l[row.index()];
                             row.col(|ui| copiable(ui, ip, ip));
                             row.col(|ui| copiable(ui, RichText::new(mac).monospace(), mac));
-                            row.col(|ui| { point(ui, if *actif { vert() } else { encre(160) }); ui.label(nom).on_hover_text(nom); });
+                            row.col(|ui| { point(ui, if *actif { vert() } else { encre(160) }); copiable(ui, nom, nom); });
                             row.col(|ui| if reservee {
                                 if ui.add_enabled(libre, egui::Button::new(tr("Supprimer", "Delete")).small()).clicked() { self.demander(Action::Liberer(mac.clone()), f!("Supprimer la réservation {ip} de « {nom} » ?" => "Delete reservation {ip} of \"{nom}\"?")); }
                             } else {

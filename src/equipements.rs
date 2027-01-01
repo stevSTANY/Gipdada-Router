@@ -76,7 +76,7 @@ impl App {
                 for (i, t) in [tr("Nom", "Name"), "Type", tr("Liaison", "Link"), "Signal", tr("État", "Status"), ""].into_iter().enumerate() { case(ui, i, RichText::new(t).small().weak()); }
                 ui.end_row();
                 for c in l {
-                    ui.horizontal(|ui| { ui.set_min_width(large[0]); ui.set_max_width(large[0]); point(ui, if c.actif { vert() } else { encre(160) }); ui.add(egui::Label::new(if c.nom.is_empty() { &c.mac } else { &c.nom }).truncate()); });
+                    ui.horizontal(|ui| { ui.set_min_width(large[0]); ui.set_max_width(large[0]); point(ui, if c.actif { vert() } else { encre(160) }); crate::nom_appareil(ui, &c.nom, &c.mac); });
                     case(ui, 1, if c.role() == Role::Decodeur { tr("Décodeur TV", "TV box") } else { tr("Répéteur Wi-Fi", "Wi-Fi repeater") }.into());
                     case(ui, 2, champ(&crate::carte::joli(&c.lien)).into());
                     case(ui, 3, c.signal.filter(|_| c.actif).map_or("–".into(), |s| format!("{s} dBm")).into());

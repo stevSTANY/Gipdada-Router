@@ -2,7 +2,10 @@
 
 ## Non publié
 
-- La souris devient une main sur tout ce qui se copie : adresses, modèle, numéro de série et boutons « Copier ». Dans la fiche d'un appareil, un clic sur une valeur la copie aussi.
+- La souris devient une main sur tout ce qui se copie : adresses, modèle, numéro de série et boutons « Copier ».
+- Détails d'un appareil : seuls les boutons « Copier » copient, le texte ne se sélectionne plus.
+- Pages des routeurs : le nom des appareils se copie d'un clic, dans la liste, les adresses IP et les décodeurs.
+- Accueil : plus rien ne se copie, pour éviter les copies involontaires. L'adresse IP publique se copie dans le Résumé de la box.
 
 ## 0.8.2
 
