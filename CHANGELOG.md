@@ -2,6 +2,7 @@
 
 ## Non publié
 
+- « Copié » s'affiche plus bas, à droite de la barre de messages, et ne cache plus la page.
 - La souris devient une main sur tout ce qui se copie : adresses, modèle, numéro de série et boutons « Copier ».
 - Détails d'un appareil : seuls les boutons « Copier » copient, le texte ne se sélectionne plus.
 - Pages des routeurs : le nom des appareils se copie d'un clic, dans la liste, les adresses IP et les décodeurs.

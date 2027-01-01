@@ -294,9 +294,14 @@ fn force_copie(passe: Duration) -> Option<f32> {
     Some((passe.min(reste).as_secs_f32() / FONDU_COPIE.as_secs_f32()).min(1.0))
 }
 
+/// Temps passé depuis la dernière copie.
+fn copie_depuis(ctx: &egui::Context) -> Option<Duration> { ctx.data(|d| d.get_temp::<Instant>(egui::Id::unique("copie"))).map(|t| t.elapsed()) }
+
+/// Place laissée à « Copié » à droite de la barre de messages, tant qu'il est affiché.
+const PLACE_COPIE: f32 = 112.0;
+
 fn montrer_copie(ctx: &egui::Context) {
-    let Some(quand) = ctx.data(|d| d.get_temp::<Instant>(egui::Id::unique("copie"))) else { return };
-    let passe = quand.elapsed();
+    let Some(passe) = copie_depuis(ctx) else { return };
     let Some(force) = force_copie(passe) else { return };
     // Une image à la fois pendant un fondu, sinon rien avant le suivant.
     if force < 1.0 { ctx.request_repaint(); } else { ctx.request_repaint_after((DUREE_COPIE - FONDU_COPIE).saturating_sub(passe)); }
@@ -304,13 +309,12 @@ fn montrer_copie(ctx: &egui::Context) {
     p.set_opacity(force);
     let coche = p.layout_no_wrap(ic::BIEN.into(), egui::FontId::new(16.0, icones()), vert());
     let mot = p.layout_no_wrap(tr("Copié", "Copied").into(), egui::FontId::new(14.0, gras()), encre(255));
-    const ECART: f32 = 10.0;
-    let taille = egui::vec2(16.0 + coche.size().x + ECART + mot.size().x + 16.0, 40.0);
-    // Au-dessus de la barre de messages.
-    let r = egui::Rect::from_min_size(ctx.content_rect().right_bottom() - egui::vec2(24.0, PIED + 16.0) - taille, taille);
-    p.add(ctx.global_style().visuals.popup_shadow.as_shape(r, 8));
-    p.rect(r, 8, fond_bulle(), egui::Stroke::new(1.0_f32, voile(40)), egui::StrokeKind::Inside);
-    let x = r.left() + 16.0;
+    const ECART: f32 = 8.0;
+    let taille = egui::vec2(12.0 + coche.size().x + ECART + mot.size().x + 12.0, 32.0);
+    // Dans la barre de messages, au niveau de son texte.
+    let r = egui::Rect::from_min_size(ctx.content_rect().right_bottom() - egui::vec2(16.0, (PIED - taille.y) / 2.0) - taille, taille);
+    p.rect(r, 6, fond_bulle(), egui::Stroke::new(1.0_f32, voile(40)), egui::StrokeKind::Inside);
+    let x = r.left() + 12.0;
     let suite = x + coche.size().x + ECART;
     p.galley(egui::pos2(x, r.center().y - coche.size().y / 2.0), coche, vert());
     p.galley(egui::pos2(suite, r.center().y - mot.size().y / 2.0), mot, encre(255));
@@ -1820,7 +1824,9 @@ impl App {
             let textes = std::iter::once(&i.nom).chain(i.parties.iter().map(|p| &p.1));
             textes.map(|t| largeur(ui, egui::TextStyle::Body, std::iter::once(t.as_str())) - 8.0 + bord).sum::<f32>() - bord + if i.tourne { 14.0 + bord } else { 0.0 }
         }).collect();
-        ui.allocate_ui_with_layout(egui::vec2(ui.available_width(), LIGNE), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+        // « Copié » s'affiche à droite de cette ligne : les messages lui laissent la place.
+        let pris = if copie_depuis(ui.ctx()).and_then(force_copie).is_some() { PLACE_COPIE } else { 0.0 };
+        ui.allocate_ui_with_layout(egui::vec2(ui.available_width() - pris, LIGNE), egui::Layout::left_to_right(egui::Align::Center), |ui| {
             // Même hauteur que les entrées de gauche : le texte tombe au niveau de « Paramètres ».
             ui.set_min_height(LIGNE);
             if l.is_empty() { ui.label(tr("Prêt", "Ready")); return; }
@@ -2307,7 +2313,9 @@ mod tests {
         let m = mots(&image(false));
         // Le mot seul : ce qui est copié, peut-être un mot de passe, n'est pas affiché.
         assert_eq!(m.iter().map(|m| m.0.as_str()).collect::<Vec<_>>(), [ic::BIEN, tr("Copié", "Copied")]);
-        assert!(m.iter().all(|m| m.1.left() > 850.0 && m.1.right() < 976.0 && m.1.top() > 580.0 && m.1.bottom() < 700.0 - PIED));
+        assert!(m.iter().all(|m| m.1.left() > 1000.0 - 16.0 - PLACE_COPIE && m.1.right() < 984.0 && m.1.top() > 700.0 - PIED && m.1.bottom() < 700.0));
+        // Au milieu de la barre, comme les messages.
+        assert!((m[1].1.center().y - (700.0 - PIED / 2.0)).abs() < 4.0);
     }
     #[test]
     fn actualiser_a_la_demande() {
