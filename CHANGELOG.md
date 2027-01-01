@@ -1,6 +1,6 @@
 # Changelog
 
-## Non publié
+## 0.8.3
 
 - « Copié » s'affiche plus bas, à droite de la barre de messages, et ne cache plus la page.
 - La souris devient une main sur tout ce qui se copie : adresses, modèle, numéro de série et boutons « Copier ».
